@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-commerce AI Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #8892b0;
+            font-size: 1.1rem;
+        }
+
+        .chat-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chat-messages {
+            min-height: 400px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.user .bubble {
+            background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+            border-radius: 20px 20px 5px 20px;
+            display: inline-block;
+            max-width: 70%;
+            padding: 15px 20px;
+        }
+
+        .message.assistant .bubble {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px 20px 20px 5px;
+            display: inline-block;
+            max-width: 80%;
+            padding: 15px 20px;
+        }
+
+        .message .label {
+            font-size: 0.75rem;
+            color: #8892b0;
+            margin-bottom: 5px;
+        }
+
+        .message.user .label {
+            text-align: right;
+        }
+
+        .sql-box {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #64ffda;
+            overflow-x: auto;
+        }
+
+        .sql-box::before {
+            content: 'SQL Query:';
+            display: block;
+            color: #8892b0;
+            margin-bottom: 8px;
+            font-size: 0.75rem;
+        }
+
+        .result-table {
+            margin-top: 15px;
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .result-table th {
+            background: rgba(58, 123, 213, 0.3);
+            padding: 10px;
+            text-align: left;
+            border-bottom: 2px solid #3a7bd5;
+        }
+
+        .result-table td {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result-table tr:hover td {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 15px 20px;
+            border-radius: 25px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-area input:focus {
+            border-color: #3a7bd5;
+        }
+
+        .input-area input::placeholder {
+            color: #8892b0;
+        }
+
+        .input-area button {
+            padding: 15px 30px;
+            border-radius: 25px;
+            border: none;
+            background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .input-area button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(58, 123, 213, 0.4);
+        }
+
+        .input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        .suggestion {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #8892b0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion:hover {
+            background: rgba(58, 123, 213, 0.2);
+            border-color: #3a7bd5;
+            color: #fff;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border-left: 3px solid #ff6b6b;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>E-commerce AI Agent</h1>
+            <p>Ask questions about your e-commerce data in natural language</p>
+        </header>
+
+        <div class="chat-container">
+            <div class="chat-messages" id="chatMessages">
+                <div class="message assistant">
+                    <div class="label">AI Assistant</div>
+                    <div class="bubble">
+                        Hello! I can help you analyze your e-commerce data. Ask me anything about sales, ad metrics, or product performance.
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="questionInput" placeholder="Ask a question about your data..." autocomplete="off">
+                <button id="sendBtn" onclick="sendQuestion()">Ask</button>
+            </div>
+
+            <div class="suggestions">
+                <span class="suggestion" onclick="askSuggestion(this)">What is my total sales?</span>
+                <span class="suggestion" onclick="askSuggestion(this)">Calculate the RoAS</span>
+                <span class="suggestion" onclick="askSuggestion(this)">Which product had the highest CPC?</span>
+                <span class="suggestion" onclick="askSuggestion(this)">Show total ad spend per month</span>
+                <span class="suggestion" onclick="askSuggestion(this)">Top 5 products by ad sales</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const questionInput = document.getElementById('questionInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        questionInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendQuestion();
+        });
+
+        function askSuggestion(el) {
+            questionInput.value = el.textContent;
+            sendQuestion();
+        }
+
+        function addMessage(type, content) {
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            msg.innerHTML = `
+                <div class="label">${type === 'user' ? 'You' : 'AI Assistant'}</div>
+                <div class="bubble">${content}</div>
+            `;
+            chatMessages.appendChild(msg);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return msg;
+        }
+
+        async function sendQuestion() {
+            const question = questionInput.value.trim();
+            if (!question) return;
+
+            questionInput.value = '';
+            sendBtn.disabled = true;
+
+            addMessage('user', question);
+
+            const loadingMsg = addMessage('assistant', '<div class="loading"></div> Thinking...');
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    loadingMsg.querySelector('.bubble').innerHTML = `<div class="error">${data.error}</div>`;
+                } else {
+                    let html = '';
+
+                    if (data.result && data.result.length > 0) {
+                        html += '<div class="result-table-wrapper"><table class="result-table"><thead><tr>';
+                        Object.keys(data.result[0]).forEach(key => {
+                            html += `<th>${key}</th>`;
+                        });
+                        html += '</tr></thead><tbody>';
+                        data.result.forEach(row => {
+                            html += '<tr>';
+                            Object.values(row).forEach(val => {
+                                html += `<td>${val !== null ? val : '-'}</td>`;
+                            });
+                            html += '</tr>';
+                        });
+                        html += '</tbody></table></div>';
+                    } else {
+                        html = 'No results found.';
+                    }
+
+                    if (data.sql_query) {
+                        html = `<div class="sql-box">${data.sql_query}</div>` + html;
+                    }
+
+                    loadingMsg.querySelector('.bubble').innerHTML = html;
+                }
+            } catch (err) {
+                loadingMsg.querySelector('.bubble').innerHTML = `<div class="error">Failed to connect to server. Make sure the API is running.</div>`;
+            }
+
+            sendBtn.disabled = false;
+            questionInput.focus();
+        }
+    </script>
+</body>
+</html>
